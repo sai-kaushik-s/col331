@@ -273,6 +273,8 @@ sleep(void *chan)
   if(p == 0)
     panic("sleep");
 
+  // Must disable interrupts to
+  // change p->state and then call sched.
   pushcli();
   // Go to sleep.
   p->chan = chan;
