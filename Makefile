@@ -126,7 +126,7 @@ vectors.S: vectors.pl
 # http://www.gnu.org/software/make/manual/html_node/Chained-Rules.html
 .PRECIOUS: %.o
 
-ULIB = usys.o printf.o
+ULIB = usys.o printf.o  # cascade demo: conflicts with p31 on purpose
 
 _%: %.o $(ULIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
