@@ -94,4 +94,20 @@ else
   if git push --atomic "$REMOTE" "${refspecs[@]}"; then echo "pushed: ${changed[*]}"; else status=1; fi
 fi
 [ "${NO_PUSH:-0}" = 1 ] || git for-each-ref --format='%(refname)' refs/cascade/ | xargs -r -n1 git update-ref -d
+
+# If the whole chain is now linked, close any cascade issues left open.
+if [ $status = 0 ] && [ "${NO_PUSH:-0}" != 1 ] && [ "${CREATE_ISSUES:-0}" = 1 ] && command -v gh >/dev/null; then
+  git fetch -q "$REMOTE"
+  linked=1
+  for ((i=1; i<${#BS[@]}; i++)); do
+    git merge-base --is-ancestor "$REMOTE/${BS[i-1]}" "$REMOTE/${BS[i]}" || { linked=0; break; }
+  done
+  if [ $linked = 1 ]; then
+    gh issue list --state open --limit 100 --json number,title \
+      --jq '.[] | select(.title | startswith("Cascade conflict:") or startswith("Cascade build failed")) | .number' |
+    while read -r n; do
+      gh issue close "$n" --comment "Resolved: every part branch now contains the one before it (run ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-local})." || true
+    done
+  fi
+fi
 exit $status
